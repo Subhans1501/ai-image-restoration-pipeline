@@ -212,10 +212,25 @@ with tab3:
         st.write('Below is the magnified absolute difference map between the clean reference and the restored image (left) vs degraded image (right). Darker means closer to original.')
         diff_deg = cv2.absdiff(to_grayscale(reference_clean), to_grayscale(working_base))
         diff_rest = cv2.absdiff(to_grayscale(reference_clean), to_grayscale(restored_image))
-        diff_deg_color = cv2.applyColorMap(diff_deg, cv2.COLORMAP_HOT)
-        diff_rest_color = cv2.applyColorMap(diff_rest, cv2.COLORMAP_HOT)
+        
+        # Magnify difference maps relative to the maximum degradation error to make them clearly visible
+        max_diff = float(np.max(diff_deg))
+        if max_diff > 0:
+            diff_deg_scaled = np.clip(diff_deg.astype(np.float32) * (255.0 / max_diff), 0, 255).astype(np.uint8)
+            diff_rest_scaled = np.clip(diff_rest.astype(np.float32) * (255.0 / max_diff), 0, 255).astype(np.uint8)
+        else:
+            diff_deg_scaled = diff_deg.copy()
+            diff_rest_scaled = diff_rest.copy()
+
+        diff_deg_color = cv2.applyColorMap(diff_deg_scaled, cv2.COLORMAP_HOT)
+        diff_rest_color = cv2.applyColorMap(diff_rest_scaled, cv2.COLORMAP_HOT)
+        
+        # Convert BGR (OpenCV default colormap output) to RGB for correct Streamlit display
+        diff_deg_color_rgb = cv2.cvtColor(diff_deg_color, cv2.COLOR_BGR2RGB)
+        diff_rest_color_rgb = cv2.cvtColor(diff_rest_color, cv2.COLOR_BGR2RGB)
+        
         col_diff1, col_diff2 = st.columns(2)
         with col_diff1:
-            st.image(diff_rest_color, caption='Restoration Error Map', use_container_width=True)
+            st.image(diff_rest_color_rgb, caption='Restoration Error Map (Normalized to initial error)', use_container_width=True)
         with col_diff2:
-            st.image(diff_deg_color, caption='Degradation Error Map (Original Error)', use_container_width=True)
+            st.image(diff_deg_color_rgb, caption='Degradation Error Map (Original Error Normalized)', use_container_width=True)
